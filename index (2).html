@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お知らせ</title>
+  <!-- HTML表示時の安全性を高めるライブラリ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #e6f3fc;
+      color: #1e293b;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
+      padding: 16px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #b3dcf9;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .btn-primary {
+      background-color: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background-color: #0369a1;
+    }
+
+    .btn-primary:disabled {
+      background-color: #7dd3fc;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: #334155;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background-color: #f1f5f9;
+    }
+
+    .btn-danger {
+      background-color: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-danger:hover {
+      background-color: #b91c1c;
+    }
+
+    .auth-box {
+      display: none;
+      background-color: #c7e7ff;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .auth-box.active {
+      display: flex;
+    }
+
+    .auth-input {
+      padding: 6px 10px;
+      border: 1px solid #64748b;
+      border-radius: 5px;
+      font-size: 13px;
+      width: 220px;
+      background: #ffffff;
+    }
+
+    .error-msg {
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .editor-panel {
+      display: none;
+      background-color: #c7e7ff;
+      border: 1px solid #7dd3fc;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    .editor-panel.active {
+      display: block;
+    }
+
+    .editor-label {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #0c4a6e;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background-color: #e6f3fc;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #93c5fd;
+      margin-bottom: 8px;
+    }
+
+    .tool-btn {
+      background-color: #ffffff;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      color: #0f172a;
+    }
+
+    .tool-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .tool-select {
+      background-color: #ffffff;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+
+    .tool-color {
+      width: 30px;
+      height: 28px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      background: #ffffff;
+      cursor: pointer;
+      padding: 1px;
+    }
+
+    .rich-title-editor {
+      min-height: 38px;
+      background-color: #ffffff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .rich-title-editor:empty:before {
+      content: "タイトル（任意・書式設定可）";
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    .rich-editor {
+      min-height: 120px;
+      background-color: #ffffff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .rich-editor:empty:before {
+      content: "ここにお知らせ本文を入力してください";
+      color: #94a3b8;
+    }
+
+    .editor-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .notice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .notice-card {
+      background-color: #c7e7ff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid #a5d8ff;
+    }
+
+    .notice-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .notice-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .notice-date {
+      font-size: 12px;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .notice-updated {
+      font-weight: 400;
+      color: #475569;
+      margin-left: 6px;
+    }
+
+    .notice-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      word-break: break-word;
+    }
+
+    .notice-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .notice-body {
+      font-size: 14px;
+      color: #1e293b;
+      word-break: break-word;
+    }
+
+    .status-text {
+      text-align: center;
+      font-size: 13px;
+      color: #475569;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-title">お知らせ</div>
+      <button id="openAddBtn" class="btn-primary" type="button">お知らせを追加</button>
+    </div>
+
+    <div id="authBox" class="auth-box">
+      <input id="codeInput" class="auth-input" type="password" placeholder="管理コードを入力" />
+      <button id="authSubmitBtn" class="btn-primary" type="button">認証</button>
+      <button id="authCancelBtn" class="btn-secondary" type="button">閉じる</button>
+      <span id="authError" class="error-msg"></span>
+    </div>
+
+    <div id="editorPanel" class="editor-panel">
+      <div id="editorModeLabel" class="editor-label">新規お知らせ作成</div>
+      <div class="toolbar">
+        <button type="button" class="tool-btn" data-cmd="bold" style="font-weight:bold;">太字</button>
+        <button type="button" class="tool-btn" data-cmd="italic" style="font-style:italic;">斜線</button>
+        <button type="button" class="tool-btn" data-cmd="underline" style="text-decoration:underline;">下線</button>
+        <button type="button" class="tool-btn" data-cmd="strikeThrough" style="text-decoration:line-through;">取り消し線</button>
+        <select id="fontSizeSelect" class="tool-select" title="文字サイズ">
+          <option value="">文字サイズ</option>
+          <option value="2">小</option>
+          <option value="3">標準</option>
+          <option value="4">やや大</option>
+          <option value="5">大</option>
+          <option value="6">特大</option>
+        </select>
+        <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;">
+          文字色
+          <input id="fontColorInput" class="tool-color" type="color" value="#0f172a" />
+        </label>
+      </div>
+      <div id="richTitleEditor" class="rich-title-editor" contenteditable="true"></div>
+      <div id="richEditor" class="rich-editor" contenteditable="true"></div>
+      <div class="editor-actions">
+        <button id="cancelEditBtn" class="btn-secondary" type="button">キャンセル</button>
+        <button id="postNoticeBtn" class="btn-primary" type="button">投稿する</button>
+      </div>
+    </div>
+
+    <div id="noticeList" class="notice-list">
+      <div class="status-text">読み込み中...</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SUPABASE_URL = "https://nqfrmceiwchaeyjlgvil.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_zvWjyDspvXIOt4tJY5cEwA_lsMmw5rs";
+      const TABLE_NAME = "official_notices";
+
+      let isAuthenticated = false;
+      let enteredCode = "";
+      let editingId = null;
+      let noticesCache = [];
+      let activeEditor = null;
+
+      const openAddBtn = document.getElementById("openAddBtn");
+      const authBox = document.getElementById("authBox");
+      const codeInput = document.getElementById("codeInput");
+      const authSubmitBtn = document.getElementById("authSubmitBtn");
+      const authCancelBtn = document.getElementById("authCancelBtn");
+      const authError = document.getElementById("authError");
+
+      const editorPanel = document.getElementById("editorPanel");
+      const editorModeLabel = document.getElementById("editorModeLabel");
+      const richTitleEditor = document.getElementById("richTitleEditor");
+      const richEditor = document.getElementById("richEditor");
+      const fontSizeSelect = document.getElementById("fontSizeSelect");
+      const fontColorInput = document.getElementById("fontColorInput");
+      const cancelEditBtn = document.getElementById("cancelEditBtn");
+      const postNoticeBtn = document.getElementById("postNoticeBtn");
+      const noticeList = document.getElementById("noticeList");
+
+      activeEditor = richEditor;
+
+      richTitleEditor.addEventListener("focus", () => {
+        activeEditor = richTitleEditor;
+      });
+
+      richEditor.addEventListener("focus", () => {
+        activeEditor = richEditor;
+      });
+
+      richTitleEditor.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          richEditor.focus();
+        }
+      });
+
+      function formatDate(isoStr) {
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return "";
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${y}/${m}/${day} ${hh}:${mm}`;
+      }
+
+      function sanitizeHtml(dirtyHtml) {
+        if (window.DOMPurify) {
+          return DOMPurify.sanitize(dirtyHtml);
+        }
+        return dirtyHtml;
+      }
+
+      document.querySelectorAll(".tool-btn[data-cmd]").forEach(btn => {
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          const cmd = btn.getAttribute("data-cmd");
+          document.execCommand(cmd, false, null);
+          if (activeEditor) activeEditor.focus();
+        });
+      });
+
+      fontSizeSelect.addEventListener("change", () => {
+        if (!fontSizeSelect.value) return;
+        document.execCommand("fontSize", false, fontSizeSelect.value);
+        fontSizeSelect.value = "";
+        if (activeEditor) activeEditor.focus();
+      });
+
+      fontColorInput.addEventListener("input", () => {
+        document.execCommand("foreColor", false, fontColorInput.value);
+        if (activeEditor) activeEditor.focus();
+      });
+
+      openAddBtn.addEventListener("click", () => {
+        if (!isAuthenticated) {
+          authError.textContent = "";
+          codeInput.value = "";
+          authBox.classList.add("active");
+          codeInput.focus();
+        } else {
+          openEditorForNew();
+        }
+      });
+
+      authCancelBtn.addEventListener("click", () => {
+        authBox.classList.remove("active");
+        authError.textContent = "";
+      });
+
+      // Supabase側のRPC関数にコードを送信して答え合わせをする
+      async function verifyCode() {
+        const val = codeInput.value.trim();
+        if (!val) return;
+
+        authSubmitBtn.disabled = true;
+        authError.textContent = "";
+
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_admin_code`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ input_code: val })
+          });
+
+          if (!res.ok) throw new Error("通信エラー");
+          const isValid = await res.json();
+
+          if (isValid === true) {
+            isAuthenticated = true;
+            enteredCode = val;
+            authBox.classList.remove("active");
+            renderNotices();
+            openEditorForNew();
+          } else {
+            authError.textContent = "コードが正しくありません";
+          }
+        } catch (err) {
+          authError.textContent = "認証通信に失敗しました";
+        } finally {
+          authSubmitBtn.disabled = false;
+        }
+      }
+
+      authSubmitBtn.addEventListener("click", verifyCode);
+      codeInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") verifyCode();
+      });
+
+      function openEditorForNew() {
+        editingId = null;
+        editorModeLabel.textContent = "新規お知らせ作成";
+        postNoticeBtn.textContent = "投稿する";
+        richTitleEditor.innerHTML = "";
+        richEditor.innerHTML = "";
+        editorPanel.classList.add("active");
+        richEditor.focus();
+      }
+
+      function openEditorForEdit(item) {
+        editingId = item.id;
+        editorModeLabel.textContent = "お知らせを編集";
+        postNoticeBtn.textContent = "更新する";
+        richTitleEditor.innerHTML = sanitizeHtml(item.title || "");
+        richEditor.innerHTML = sanitizeHtml(item.content_html || "");
+        editorPanel.classList.add("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        richEditor.focus();
+      }
+
+      cancelEditBtn.addEventListener("click", () => {
+        editingId = null;
+        editorPanel.classList.remove("active");
+      });
+
+      async function fetchNotices() {
+        try {
+          const url = `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=id,title,content_html,created_at,updated_at&order=created_at.desc`;
+          const res = await fetch(url, {
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`
+            }
+          });
+          if (!res.ok) throw new Error("取得失敗");
+          noticesCache = await res.json();
+          renderNotices();
+        } catch (err) {
+          noticeList.innerHTML = '<div class="status-text">お知らせの読み込みに失敗しました。</div>';
+        }
+      }
+
+      postNoticeBtn.addEventListener("click", async () => {
+        if (!isAuthenticated) return;
+        const titlePlain = richTitleEditor.textContent.trim();
+        const titleHtml = titlePlain ? richTitleEditor.innerHTML.trim() : "";
+        const contentHtml = richEditor.innerHTML.trim();
+        const plainText = richEditor.textContent.trim();
+
+        if (!plainText && !contentHtml) {
+          alert("本文を入力してください。");
+          return;
+        }
+
+        postNoticeBtn.disabled = true;
+        try {
+          const payload = {
+            input_code: enteredCode,
+            action_type: editingId !== null ? "update" : "insert",
+            notice_id: editingId,
+            notice_title: titleHtml,
+            notice_content: contentHtml
+          };
+
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/manage_notice`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) throw new Error("保存失敗");
+
+          editingId = null;
+          editorPanel.classList.remove("active");
+          await fetchNotices();
+        } catch (err) {
+          alert("保存に失敗しました。管理コードまたはSupabaseの関数設定を確認してください。");
+        } finally {
+          postNoticeBtn.disabled = false;
+        }
+      });
+
+      async function deleteNotice(id) {
+        if (!isAuthenticated) return;
+        if (!confirm("このお知らせを削除しますか？")) return;
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/manage_notice`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              input_code: enteredCode,
+              action_type: "delete",
+              notice_id: id
+            })
+          });
+
+          if (!res.ok) throw new Error("削除失敗");
+          await fetchNotices();
+        } catch (err) {
+          alert("削除に失敗しました。");
+        }
+      }
+
+      function renderNotices() {
+        if (!Array.isArray(noticesCache) || noticesCache.length === 0) {
+          noticeList.innerHTML = '<div class="status-text">現在お知らせはありません。</div>';
+          return;
+        }
+
+        noticeList.innerHTML = "";
+        noticesCache.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "notice-card";
+
+          const top = document.createElement("div");
+          top.className = "notice-card-top";
+
+          const meta = document.createElement("div");
+          meta.className = "notice-meta";
+
+          const dateEl = document.createElement("div");
+          dateEl.className = "notice-date";
+          const createdFormatted = formatDate(item.created_at);
+          dateEl.textContent = createdFormatted;
+
+          if (item.updated_at) {
+            const cTime = new Date(item.created_at).getTime();
+            const uTime = new Date(item.updated_at).getTime();
+            if (!isNaN(cTime) && !isNaN(uTime) && uTime - cTime > 1000) {
+              const updatedFormatted = formatDate(item.updated_at);
+              if (updatedFormatted) {
+                const updatedSpan = document.createElement("span");
+                updatedSpan.className = "notice-updated";
+                updatedSpan.textContent = `(最終更新日:${updatedFormatted})`;
+                dateEl.appendChild(updatedSpan);
+              }
+            }
+          }
+
+          meta.appendChild(dateEl);
+
+          if (item.title) {
+            const titleEl = document.createElement("div");
+            titleEl.className = "notice-title";
+            titleEl.innerHTML = sanitizeHtml(item.title);
+            meta.appendChild(titleEl);
+          }
+
+          top.appendChild(meta);
+
+          if (isAuthenticated) {
+            const ctrls = document.createElement("div");
+            ctrls.className = "notice-controls";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "btn-secondary";
+            editBtn.textContent = "編集";
+            editBtn.addEventListener("click", () => openEditorForEdit(item));
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-danger";
+            delBtn.textContent = "削除";
+            delBtn.addEventListener("click", () => deleteNotice(item.id));
+
+            ctrls.appendChild(editBtn);
+            ctrls.appendChild(delBtn);
+            top.appendChild(ctrls);
+          }
+
+          const body = document.createElement("div");
+          body.className = "notice-body";
+          body.innerHTML = sanitizeHtml(item.content_html || "");
+
+          card.appendChild(top);
+          card.appendChild(body);
+          noticeList.appendChild(card);
+        });
+      }
+
+      fetchNotices();
+    })();
+  </script>
+</body>
+</html>
